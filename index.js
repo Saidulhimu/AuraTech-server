@@ -15,33 +15,6 @@ app.use(cors({
 }));
 app.use(express.json());
 
-// Token verification middleware
-const verifyJWT = (req, res, next) => {
-  const authorization = req.header.authorization;
-  if (!authorization) {
-    return res.status(401).send({ message: 'Authorization header is required' });
-  }
-const token = authorization.split(' ')[1];
-  jwt.verify(token, process.env.ACCESS_KEY_TOKEN, (err, decoded) => {
-    if (err) {
-      return res.status(403).send({ message: 'Invalid or expired token' });
-    }
-    req.decoded = decoded;
-    next();
-  });
-};
-
-// Verify Seller middleware
-const verifySeller = async (req, res, next) => {
-  const email = req.decoded.email;
-  const query = { email: email };
-  const user = await usersCollection.findOne(query);
-  if (!user || user.role !== 'seller') {
-    return res.status(403).send({ message: 'Access denied. Seller privileges required.' });
-  }
-  next();
-};
-
 /* mongoDB Connection URI */
 const url = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.dcdhdqy.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
@@ -69,6 +42,43 @@ async function dbConnect() {
   }
 }
 dbConnect();
+
+// ==========================================
+// CUSTOM MIDDLEWARES
+// ==========================================
+
+// Token verification middleware
+const verifyJWT = (req, res, next) => {
+  const authorization = req.headers.authorization;
+  if (!authorization) {
+    return res.status(401).send({ message: 'Authorization header is required' });
+  }
+  
+  const token = authorization.split(' ')[1];
+  jwt.verify(token, process.env.ACCESS_KEY_TOKEN, (err, decoded) => {
+    if (err) {
+      return res.status(403).send({ message: 'Invalid or expired token' });
+    }
+    req.decoded = decoded;
+    next();
+  });
+};
+
+// Verify Seller middleware
+const verifySeller = async (req, res, next) => {
+  try {
+    const email = req.decoded.email;
+    const query = { email: email };
+    const user = await usersCollection.findOne(query);
+    
+    if (!user || user.role !== 'seller') {
+      return res.status(403).send({ message: 'Access denied. Seller privileges required.' });
+    }
+    next();
+  } catch (error) {
+    res.status(500).send({ message: 'Server error in verifySeller middleware' });
+  }
+};
 
 /* ------------------- ROOT ROUTE ------------------- */
 app.get('/', (req, res) => {
@@ -114,18 +124,22 @@ app.post('/users', async (req, res) => {
 
     const result = await usersCollection.insertOne(newUser);
     res.send(result);
-
-    //Add Products
-    app.post('/add-products', verifyJWT, verifySeller, async (req, res) => {
-      const product = req.body;
-      const result = await productsCollection.insertOne(product);
-      res.send(result);
-    });
-
-
-
   } catch (err) {
     console.error('Error inserting user:', err);
+    res.status(500).send({ message: 'Internal Server Error' });
+  }
+});
+
+/* ------------------- PRODUCT API ROUTES ------------------- */
+
+// Add Products 
+app.post('/add-products', verifyJWT, verifySeller, async (req, res) => {
+  try {
+    const product = req.body;
+    const result = await productsCollection.insertOne(product);
+    res.send(result);
+  } catch (error) {
+    console.error('Error adding product:', error);
     res.status(500).send({ message: 'Internal Server Error' });
   }
 });
