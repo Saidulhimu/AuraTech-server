@@ -1,6 +1,7 @@
 const express = require('express');
 const { ObjectId } = require('mongodb');
-const { getCollections } = require('../config/db');
+const { getCollections, isDBConnected } = require('../config/db');
+const { demoReviews } = require('../data/demoCatalog');
 const asyncHandler = require('../utils/asyncHandler');
 const verifyJWT = require('../middlewares/verifyJWT');
 const { attachDbUser } = require('../middlewares/verifyRole');
@@ -12,6 +13,12 @@ const router = express.Router();
 router.get(
   '/product/:productId',
   asyncHandler(async (req, res) => {
+    if (!isDBConnected()) {
+      return res.json(
+        demoReviews.filter((r) => r.productId === req.params.productId)
+      );
+    }
+
     const { reviews } = getCollections();
     const list = await reviews
       .find({ productId: req.params.productId })
@@ -25,6 +32,10 @@ router.get(
 router.get(
   '/featured',
   asyncHandler(async (req, res) => {
+    if (!isDBConnected()) {
+      return res.json(demoReviews);
+    }
+
     const { reviews } = getCollections();
     const list = await reviews
       .find({ rating: { $gte: 4 } })

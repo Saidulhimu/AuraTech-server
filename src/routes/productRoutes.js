@@ -1,6 +1,7 @@
 const express = require('express');
 const { ObjectId } = require('mongodb');
-const { getCollections } = require('../config/db');
+const { getCollections, isDBConnected } = require('../config/db');
+const { demoProducts, queryDemoProducts } = require('../data/demoCatalog');
 const asyncHandler = require('../utils/asyncHandler');
 const verifyJWT = require('../middlewares/verifyJWT');
 const { verifySeller, verifyAdmin } = require('../middlewares/verifyRole');
@@ -12,6 +13,10 @@ const router = express.Router();
 router.get(
   '/',
   asyncHandler(async (req, res) => {
+    if (!isDBConnected()) {
+      return res.json(queryDemoProducts(req.query));
+    }
+
     const { products } = getCollections();
     const {
       search = '',
@@ -102,6 +107,17 @@ router.get(
   '/:id',
   asyncHandler(async (req, res) => {
     const { id } = req.params;
+    if (!isDBConnected()) {
+      const demo = demoProducts.find((p) => p._id === id);
+      if (!demo) {
+        return res.status(404).json({ message: 'Product not found' });
+      }
+      const related = demoProducts
+        .filter((p) => p.category === demo.category && p._id !== demo._id)
+        .slice(0, 4);
+      return res.json({ product: demo, related, source: 'demo-preview' });
+    }
+
     if (!ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Invalid product ID' });
     }

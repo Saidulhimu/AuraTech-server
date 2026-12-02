@@ -64,11 +64,19 @@ async function ensureIndexes(cols) {
   ]);
 }
 
+function isDBConnected() {
+  return Boolean(db);
+}
+
 function getCollections() {
   if (!db) {
-    throw new Error('Database not initialized. Call connectDB() first.');
+    const err = new Error(
+      'Database is not connected. Configure MONGODB_URI in AuraTech-server/.env'
+    );
+    err.statusCode = 503;
+    throw err;
   }
   return collections;
 }
 
-module.exports = { connectDB, getCollections };
+module.exports = { connectDB, getCollections, isDBConnected };
