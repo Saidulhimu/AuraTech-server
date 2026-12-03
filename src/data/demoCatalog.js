@@ -173,9 +173,9 @@ const demoProducts = [
     description:
       'Bi-directional PD 3.1 140W fast charging with smart digital power readout for laptops, tablets, and phones.',
     imageUrl:
-      'https://images.unsplash.com/photo-1609592424009-5407fa7422f6?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=800&q=80',
     images: [
-      'https://images.unsplash.com/photo-1609592424009-5407fa7422f6?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=800&q=80',
     ],
     specs: {
       Capacity: '24,000 mAh',
